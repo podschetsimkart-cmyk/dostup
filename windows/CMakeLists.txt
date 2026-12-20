@@ -155,7 +155,7 @@ target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi
 
 # WebView2 SDK (official Microsoft NuGet package): headers + static loader, no extra DLL in the install dir.
 set(WEBVIEW2_VERSION "1.0.2903.40")
-set(WEBVIEW2_SHA256 "")
+set(WEBVIEW2_SHA256 "ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74")
 set(WEBVIEW2_DIR "${CMAKE_CURRENT_BINARY_DIR}/webview2-${WEBVIEW2_VERSION}")
 if(NOT EXISTS "${WEBVIEW2_DIR}/build/native/include/WebView2.h")
   set(_wv2_pkg "${CMAKE_CURRENT_BINARY_DIR}/webview2-${WEBVIEW2_VERSION}.nupkg")
