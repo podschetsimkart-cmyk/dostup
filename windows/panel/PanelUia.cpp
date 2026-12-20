@@ -9,7 +9,7 @@ std::vector<int> visibleInteractiveIds() {
     std::vector<int> ids{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
                          TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
     for (int id = FirstPeer; id < int(controls.size()); ++id) ids.push_back(id);
-    ids.insert(ids.end(), {FooterVersion, AboutBtn, RemoteUnlock, Login});
+    ids.insert(ids.end(), {ConnectBtn, FooterVersion, AboutBtn, RemoteUnlock, Login});
     std::erase_if(ids, [](int id) { return id < 0 || id >= int(controls.size()) || !controls[id].visible; });
     return ids;
 }
@@ -42,6 +42,7 @@ std::wstring automationIdFor(int id) {
     case DirAddrCombo:  return L"DirAddrCombo";
     case FooterVersion: return L"FooterVersion";
     case AboutBtn:      return L"AboutBtn";
+    case ConnectBtn:    return L"ConnectBtn";
     case RemoteUnlock:  return L"RemoteUnlock";
     case Login:         return L"Login";
     case WinMinBtn:     return L"WinMinBtn";

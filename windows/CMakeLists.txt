@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-set(TAILREMOTE_VERSION "1.0.0" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
+set(TAILREMOTE_VERSION "1.1.0" CACHE STRING "Release version (e.g. 1.0.2 or v1.0.2)")
 string(REGEX REPLACE "^[vV]" "" _tv_ver "${TAILREMOTE_VERSION}")
 if(_tv_ver MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)")
   set(TV_NUMERIC_VERSION "${CMAKE_MATCH_1}")
@@ -153,6 +153,27 @@ add_library(host STATIC
 )
 target_link_libraries(host PUBLIC rtc winhttp wtsapi32 wintrust version setupapi cfgmgr32 newdev windowscodecs powrprof)
 
+# WebView2 SDK (official Microsoft NuGet package): headers + static loader, no extra DLL in the install dir.
+set(WEBVIEW2_VERSION "1.0.2903.40")
+set(WEBVIEW2_SHA256 "")
+set(WEBVIEW2_DIR "${CMAKE_CURRENT_BINARY_DIR}/webview2-${WEBVIEW2_VERSION}")
+if(NOT EXISTS "${WEBVIEW2_DIR}/build/native/include/WebView2.h")
+  set(_wv2_pkg "${CMAKE_CURRENT_BINARY_DIR}/webview2-${WEBVIEW2_VERSION}.nupkg")
+  file(DOWNLOAD
+    "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/${WEBVIEW2_VERSION}/microsoft.web.webview2.${WEBVIEW2_VERSION}.nupkg"
+    "${_wv2_pkg}" STATUS _wv2_status TLS_VERIFY ON)
+  list(GET _wv2_status 0 _wv2_code)
+  if(NOT _wv2_code EQUAL 0)
+    message(FATAL_ERROR "WebView2 SDK download failed: ${_wv2_status}")
+  endif()
+  file(SHA256 "${_wv2_pkg}" _wv2_hash)
+  message(STATUS "WebView2 SDK ${WEBVIEW2_VERSION} sha256: ${_wv2_hash}")
+  if(WEBVIEW2_SHA256 AND NOT _wv2_hash STREQUAL WEBVIEW2_SHA256)
+    message(FATAL_ERROR "WebView2 SDK checksum mismatch: ${_wv2_hash}")
+  endif()
+  file(ARCHIVE_EXTRACT INPUT "${_wv2_pkg}" DESTINATION "${WEBVIEW2_DIR}")
+endif()
+
 # QR code of the Telegram channel @stich_lab, generated at build time (no hand-pasted images).
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 set(DOSTUP_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -186,11 +207,15 @@ add_executable(Dostup WIN32
   installer/LzmaBcj.c
   installer/TarUnpack.c
   about/About.cpp
+  viewer/Viewer.cpp
+  viewer/Connect.cpp
   "${DOSTUP_GEN_DIR}/StichLabQr.h"
 )
 tv_add_version_rc(Dostup "Доступ" "Dostup" "Dostup.exe")
-target_include_directories(Dostup PRIVATE host panel installer about ../shared "${DOSTUP_GEN_DIR}")
-target_link_libraries(Dostup PRIVATE host comctl32 d2d1 dwrite uiautomationcore)
+target_include_directories(Dostup PRIVATE host panel installer about viewer ../shared "${DOSTUP_GEN_DIR}"
+  "${WEBVIEW2_DIR}/build/native/include")
+target_link_libraries(Dostup PRIVATE host comctl32 d2d1 dwrite uiautomationcore
+  "${WEBVIEW2_DIR}/build/native/x64/WebView2LoaderStatic.lib")
 
 add_executable(tailremote-cli host/cli/CliMain.c)
 tv_add_version_rc(tailremote-cli "Доступ CLI" "dostup" "dostup.com")

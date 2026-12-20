@@ -1,4 +1,5 @@
 #include "About.h"
+#include "Viewer.h"
 #include "BrowserSelect.h"
 #include "PanelState.h"
 #include "WinFs.h"
@@ -441,7 +442,7 @@ void connectPeer(size_t i) {
         return;
     }
     auto url = L"https://" + peers[i].dns + L":7443";
-    if (openUrl(url, /*appMode=*/true)) {
+    if (tv::launchViewer(url, peers[i].name) || openUrl(url, /*appMode=*/true)) {
         armCooldown(3000);
     } else {
         MessageBoxW(window, T(tv::i18n::Key::ErrOpenBrowser).c_str(), T(tv::i18n::Key::AppTitle).c_str(),
@@ -627,6 +628,7 @@ void activate(int id) {
     }
     case Copy: copy(); return;
     case AboutBtn: tv::showAboutWindow(window); return;
+    case ConnectBtn: tv::launchConnectWindow(); return;
     }
 }
 

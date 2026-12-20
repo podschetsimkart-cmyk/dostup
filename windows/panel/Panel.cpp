@@ -48,7 +48,7 @@ static std::vector<int> focusOrder() {
     std::vector<int> order{TabTailscale, TabDirect, WinMinBtn, WinCloseBtn, Copy, TsOpenConsole,
                            TsCopyAiBtn, DirPortPill, DirToggle, DirCopyAiBtn, DirAddrCombo, DirCopyBtn, DirResetBtn};
     for (int id = FirstPeer; id < int(controls.size()); ++id) order.push_back(id);
-    order.insert(order.end(), {FooterVersion, AboutBtn, RemoteUnlock, Login});
+    order.insert(order.end(), {ConnectBtn, FooterVersion, AboutBtn, RemoteUnlock, Login});
     return order;
 }
 
@@ -100,7 +100,7 @@ static int hitControl(POINT pt) {
         const auto &c = controls[id];
         if (!c.visible || !PtInRect(&c.rect, pt)) continue;
         if (c.scrollable && (pt.y < px(kHeaderH) || pt.y >= px(height - kFooterH))) continue;
-        if (c.scrollable && id < FirstPeer && pt.y >= pxf(82 + currentCardH) - scrollY) continue;
+        if (c.scrollable && id < FirstPeer && id != ConnectBtn && pt.y >= pxf(82 + currentCardH) - scrollY) continue;
         return id;
     }
     return 0;

@@ -175,7 +175,10 @@ int maxContentScroll() {
 }
 
 void layoutDevices() {
-    putScrollable(PeersTitle, 22, deviceTop() - 26, width - 44, 20);
+    const float connScale = float(dpi * textScale) / 9600.0f;
+    const int connW = std::clamp(int(std::ceil(measureTextWidth(controls[ConnectBtn].text, fmtSmall.Get()) / connScale)) + 20, 60, 220);
+    putScrollable(PeersTitle, 22, deviceTop() - 26, std::max(40, width - 44 - connW - 8), 20);
+    putScrollable(ConnectBtn, width - 22 - connW, deviceTop() - 28, connW, 24);
     for (size_t i = 0; i < peers.size(); ++i)
         putScrollable(FirstPeer + int(i), 21, deviceTop() + 1 + int(i) * kRowH, width - 42, kRowH);
     putScrollable(EmptyLabel, 36, deviceTop() + 12, width - 72, 32);
@@ -346,6 +349,7 @@ void render(bool forceLayout) {
         set(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockLabel));
         set(Login, T(tv::i18n::Key::LaunchAtLoginLabel));
         set(AboutBtn, L"О программе");
+        set(ConnectBtn, L"Подключиться к компьютеру…");
         set(NoInterface, T(tv::i18n::Key::DirectStatusNoInterface));
         updateTooltipText(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockTooltip));
         updateTooltipText(DirPortPill, T(tv::i18n::Key::DirectPortTooltip));

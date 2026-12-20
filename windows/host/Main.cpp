@@ -1,4 +1,5 @@
 #include "About.h"
+#include "Viewer.h"
 #include "media/TimerResolution.h"
 #include "media/WgcTrayBridge.h"
 #include "cli/Cli.h"
@@ -251,6 +252,7 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         std::wstring updateLabel = trayUpdateLabel(lang, cachedUpdate);
         HMENU menu = CreatePopupMenu();
         AppendMenuW(menu, MF_STRING, 1, tv::i18n::tr(lang, tv::i18n::Key::TrayOpen).c_str());
+        AppendMenuW(menu, MF_STRING, 5, L"Подключиться к компьютеру…");
         if (!updateLabel.empty()) {
             AppendMenuW(menu, MF_STRING, 3, updateLabel.c_str());
         }
@@ -262,6 +264,7 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         DestroyMenu(menu);
         if (choice == 1) panel();
         if (choice == 4) tv::showAboutWindow(nullptr);
+        if (choice == 5) tv::launchConnectWindow();
         if (choice == 3) {
             const bool inFlight = cachedUpdate.state == "downloading" ||
                                   cachedUpdate.state == "verifying" ||
@@ -293,6 +296,16 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
             if (wargc >= 2 && std::wstring_view(wargv[1]) == L"--setup") {
                 LocalFree(wargv);
                 return installer::runInstaller(instance, show);
+            }
+            if (wargc >= 3 && std::wstring_view(wargv[1]) == L"--viewer") {
+                std::wstring url = wargv[2];
+                std::wstring name = wargc >= 4 ? std::wstring(wargv[3]) : std::wstring();
+                LocalFree(wargv);
+                return tv::runViewer(instance, url, name);
+            }
+            if (wargc >= 2 && std::wstring_view(wargv[1]) == L"--connect") {
+                LocalFree(wargv);
+                return tv::runConnectWindow(instance);
             }
             if (wargc >= 2 && std::wstring_view(wargv[1]) == L"--panel") {
                 LocalFree(wargv);
