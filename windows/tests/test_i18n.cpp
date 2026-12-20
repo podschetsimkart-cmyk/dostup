@@ -20,7 +20,7 @@ static int g_checks = 0;
 
 static void testAllLocalesAndKeys() {
     constexpr const char* kLocales[] = {
-        "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt"
+        "en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es", "pt", "ru"
     };
     const size_t keyCount = static_cast<size_t>(Key::Count);
     const size_t localizedCount = static_cast<size_t>(Key::DirectStatusNoInterface);
@@ -35,13 +35,15 @@ static void testAllLocalesAndKeys() {
             CHECK(!utf8.empty());
             CHECK(toWide(utf8) == val);
 
-            if (k >= localizedCount && std::string_view(lang) != "en") {
+            if (k >= localizedCount && std::string_view(lang) != "en" && std::string_view(lang) != "ru") {
                 CHECK(val == tr("en", key));
             }
         }
     }
 
-    CHECK(toUtf8(tr("en", Key::AppTitle)) == "TailRemote");
+    CHECK(toUtf8(tr("en", Key::AppTitle)) == "\xD0\x94\xD0\xBE\xD1\x81\xD1\x82\xD1\x83\xD0\xBF");
+    CHECK(toUtf8(tr("ru", Key::TrayQuit)) == "\xD0\x92\xD1\x8B\xD1\x85\xD0\xBE\xD0\xB4");
+    CHECK(normalizePreference("ru-RU") == "ru");
     CHECK(toUtf8(tr("en", Key::DirectPortHint)) == "1024\xE2\x80\x93" "65535 (excluding 7443 and 17581)");
     CHECK(toUtf8(tr("en", Key::AiTailscaleFailed)) == "Tailscale connection hit an unexpected issue.");
     CHECK(toUtf8(tr("zh-Hans", Key::BtnCopyLink)) == "\xE5\xA4\x8D\xE5\x88\xB6\xE9\x93\xBE\xE6\x8E\xA5");
@@ -62,7 +64,7 @@ static void testAllLocalesAndKeys() {
 }
 
 static void testPreferencesAndFormat() {
-    CHECK(allOptions().size() == 10);
+    CHECK(allOptions().size() == 11);
     CHECK(!isSupportedLanguage("system"));
     CHECK(!isSupportedLanguage("xx"));
     CHECK(normalizePreference("") == "system");

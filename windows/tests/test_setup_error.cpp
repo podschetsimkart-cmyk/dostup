@@ -104,29 +104,29 @@ void testPackUnpack() {
 void testFormatSetupError() {
     using namespace tv;
     CHECK(formatSetupError(packSetupError(SetupStage::InvalidInstallDir, 0u)) ==
-          L"Choose a different install folder.");
+          L"Выберите другую папку установки.");
     CHECK(formatSetupError(packSetupError(SetupStage::ExtractPayload, 0u)) ==
-          L"Could not unpack the installer files.");
+          L"Не удалось распаковать файлы установщика.");
     CHECK(formatSetupError(packSetupError(SetupStage::PrepareInstallDir, 5u)) ==
-          L"Could not prepare the install folder.");
+          L"Не удалось подготовить папку установки.");
     CHECK(formatSetupError(packSetupError(SetupStage::HardenPermissions, 5u)) ==
-          L"Could not set up the install folder.");
+          L"Не удалось настроить папку установки.");
     CHECK(formatSetupError(packSetupError(SetupStage::CopyFiles, 32u)) ==
-          L"Could not copy all files. Close TailRemote and try again.");
+          L"Не удалось скопировать все файлы. Закройте Доступ и повторите.");
     CHECK(formatSetupError(packSetupError(SetupStage::ServiceOpenScm, 5u)) ==
-          L"TailRemote was installed, but Remote Unlock could not be set up.");
+          L"Доступ установлен, но удалённую разблокировку настроить не удалось.");
     CHECK(formatSetupError(packSetupError(SetupStage::ServiceConfig, 2u)) ==
-          L"TailRemote was installed, but Remote Unlock could not be set up.");
+          L"Доступ установлен, но удалённую разблокировку настроить не удалось.");
     CHECK(formatSetupError(packSetupError(SetupStage::ServiceLaunch, 5u)) ==
-          L"TailRemote was installed, but Remote Unlock could not be set up.");
+          L"Доступ установлен, но удалённую разблокировку настроить не удалось.");
     CHECK(formatSetupError(packSetupError(SetupStage::ServiceStart, 1053u)) ==
-          L"TailRemote was installed, but Remote Unlock could not start.");
+          L"Доступ установлен, но удалённая разблокировка не запустилась.");
     CHECK(formatSetupError(packSetupError(SetupStage::ServiceRemove, 5u)) ==
-          L"Could not remove Remote Unlock.");
+          L"Не удалось удалить удалённую разблокировку.");
     CHECK(formatSetupError(packSetupError(SetupStage::Uninstall, 5u)) ==
-          L"Uninstall could not be completed.");
-    CHECK(formatSetupError(1u) == L"Installation could not be completed.");
-    CHECK(formatSetupError(1u, true) == L"Uninstall could not be completed.");
+          L"Не удалось завершить удаление.");
+    CHECK(formatSetupError(1u) == L"Не удалось завершить установку.");
+    CHECK(formatSetupError(1u, true) == L"Не удалось завершить удаление.");
 
     const SetupStage stages[] = {
         SetupStage::InvalidInstallDir, SetupStage::ExtractPayload, SetupStage::PrepareInstallDir,

@@ -1,3 +1,4 @@
+#include "About.h"
 #include "BrowserSelect.h"
 #include "PanelState.h"
 #include "WinFs.h"
@@ -36,7 +37,7 @@ bool focusExistingPeerWindow(const std::wstring &peerName) {
             auto lower = toLowerCopy(title);
             const std::wstring prefix = c->needle + L" \u00B7 ";
             const std::wstring tightPrefix = c->needle + L" \u00B7";
-            if (lower.find(L"tailremote") != std::wstring::npos &&
+            if (title.find(L"\u0414\u043E\u0441\u0442\u0443\u043F") != std::wstring::npos &&
                 (lower.rfind(prefix, 0) == 0 || lower.rfind(tightPrefix, 0) == 0)) {
                 c->found = hwnd;
                 return FALSE;
@@ -281,19 +282,19 @@ void copyAiPrompt(const std::wstring &context, const std::wstring &rawError, con
     const std::wstring cleanStatus = redactTokens(status);
     std::wstring prompt;
     if (isZh) {
-        prompt = L"参考 https://tailremote.com/SKILL.md 排查以下问题：\r\n"
+        prompt = L"排查以下远程桌面问题（Tailscale）：\r\n"
                  L"平台: Windows\r\n"
                  L"版本: " + ver + L"\r\n"
                  L"场景: " + cleanCtx + L"\r\n"
                  L"错误: " + cleanErr + L"\r\n"
                  L"状态: " + cleanStatus;
     } else {
-        prompt = L"Troubleshoot this issue using https://tailremote.com/SKILL.md:\r\n"
-                 L"Platform: Windows\r\n"
-                 L"Version: " + ver + L"\r\n"
-                 L"Context: " + cleanCtx + L"\r\n"
-                 L"Error: " + cleanErr + L"\r\n"
-                 L"Status: " + cleanStatus;
+        prompt = L"Помоги разобраться с проблемой удалённого рабочего стола «Доступ» (работает через Tailscale):\r\n"
+                 L"Платформа: Windows\r\n"
+                 L"Версия: " + ver + L"\r\n"
+                 L"Ситуация: " + cleanCtx + L"\r\n"
+                 L"Ошибка: " + cleanErr + L"\r\n"
+                 L"Статус: " + cleanStatus;
     }
     copyTextToClipboard(prompt, timerId, 2000);
 }
@@ -472,7 +473,7 @@ void wakePeerAt(size_t i) {
                 : tv::i18n::toWide(res.via);
             payload->text = tv::i18n::format(tv::i18n::tr(lang, tv::i18n::Key::DeviceWakeSentViaFmt), L"{host}", host);
         } else {
-            const bool noRelay = res.error.find("no online TailRemote peer") != std::string::npos
+            const bool noRelay = res.error.find("no online Dostup peer") != std::string::npos
                 || res.error.find("Not on ") != std::string::npos;
             payload->text = tv::i18n::tr(lang, noRelay ? tv::i18n::Key::DeviceWakeNoRelay : tv::i18n::Key::DeviceWakeFailed);
         }
@@ -503,7 +504,7 @@ void activate(int id) {
         std::thread([owner, enable] {
             wchar_t selfPath[MAX_PATH]{};
             GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
-            auto hostExe = tv::fs::join(tv::fs::parentPath(selfPath), L"TailRemote.exe");
+            auto hostExe = tv::fs::join(tv::fs::parentPath(selfPath), L"Dostup.exe");
             SHELLEXECUTEINFOW sei{sizeof sei};
             sei.fMask = SEE_MASK_NOCLOSEPROCESS;
             sei.hwnd = owner;
@@ -625,6 +626,7 @@ void activate(int id) {
         return;
     }
     case Copy: copy(); return;
+    case AboutBtn: tv::showAboutWindow(window); return;
     }
 }
 

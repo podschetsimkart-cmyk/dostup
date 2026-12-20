@@ -1,323 +1,182 @@
-export const I18N_VERSION = '7b5fcc04e517';
+// Интерфейс веб-просмотрщика «Доступ» — только русский язык, словарь встроен (без загрузки из сети).
+export const SUPPORTED_LOCALES = ['ru'];
 
-export const SUPPORTED_LOCALES = [
-  'en',
-  'zh-Hans',
-  'zh-Hant',
-  'ja',
-  'ko',
-  'de',
-  'fr',
-  'es',
-  'pt',
-];
-
-const SUPPORTED_SET = new Set(SUPPORTED_LOCALES);
-const DEFAULT_CDN_BASE = 'https://dl.tailremote.com/i18n';
-const DEFAULT_FETCH_TIMEOUT_MS = 4000;
-const STORAGE_PREFIX = 'tailremote.i18n.';
-
-const EN_DICT = {
-  "stage.aria": "Remote desktop",
-  "hud.connecting": "Connecting…",
-  "hud.waiting": "Waiting…",
-  "hud.loss": "{pct}% loss",
-  "net.slowHint": "Slow connection",
-  "net.slowHintCheckRelay": "Slow connection · Check relay in Stream",
-  "net.switchedH264": "Switched to H.264 for smoother playback.",
-  "toast.dismiss": "Dismiss",
-  "drop.downloads.title": "Downloads",
-  "drop.desktop.title": "Desktop",
-  "drop.clipboard.title": "Clipboard",
-  "drop.default": "Default",
-  "drop.copyToDesktop": "Copy to Desktop",
-  "drop.copyToFolder": "Copy to {name}",
-  "drop.copyToDownloads": "Copy to Downloads",
-  "drop.pasteInto": "Drop to paste into {name}",
-  "mouse.controls": "Mouse controls",
-  "mouse.left.aria": "Left click or hold to drag",
-  "mouse.mid.aria": "Middle click or hold to drag",
-  "mouse.right.aria": "Right click or hold to drag",
-  "keys.special": "Special keys",
-  "keys.hide": "Hide keyboard",
-  "conn.connecting": "Connecting to your desktop…",
-  "conn.connectingTo": "Connecting to {name}…",
-  "conn.authPrompt": "Enter access token to connect",
-  "conn.authPlaceholder": "Access token",
-  "conn.connect": "Connect",
-  "conn.badToken": "Incorrect passcode.",
-  "conn.switchDirection": "Disconnect and switch",
-  "conn.cancel": "Cancel",
-  "conn.reconnect": "Reconnect",
-  "conn.failed": "Couldn’t connect to the remote desktop.",
-  "ai.copy": "Copy for AI",
-  "ai.copied": "Copied · Paste to AI",
-  "conn.enableDataSaver": "Enable Data Saver",
-  "conn.tryH264": "Switch to H.264",
-  "conn.diagIce": "Connecting to host…",
-  "conn.diagNoVideo": "Connected · waiting for video…",
-  "conn.diagDecode": "Connected · starting video…",
-  "conn.addVirtual": "Add virtual display",
-  "conn.sameDevice": "This is your own desktop. Choose another desktop from the TailRemote menu.",
-  "conn.displayGone": "This display is no longer connected.",
-  "conn.needScreenPerm": "Enable Screen Recording on the host to view its desktop.",
-  "conn.noDisplay": "No display connected on this device.",
-  "conn.activeOtherTab": "This display is active in another tab.",
-  "conn.noWebRTC": "This browser does not support WebRTC.",
-  "conn.directionSwitched": "Control switched to the other desktop.",
-  "conn.lost": "Connection lost.",
-  "conn.sessionLocked": "Windows is locked. Unlock it on the host or enable Remote Unlock.",
-  "conn.reverseControl": "{name} is controlling this device. Switching will disconnect its remote desktop sessions with this device.",
-  "conn.kept": "Existing connection kept.",
-  "toolbar.aria": "Desktop controls",
-  "toolbar.pin": "Pin toolbar",
-  "toolbar.pinTitle": "Pin toolbar (keep visible)",
-  "toolbar.unpinTitle": "Unpin toolbar (auto-hide)",
-  "toolbar.display": "Display",
-  "toolbar.displayTitle": "Display & resolution",
-  "toolbar.stream": "Stream",
-  "toolbar.streamTitle": "Stream & connection",
-  "toolbar.sound": "Sound",
-  "toolbar.mute": "Mute remote sound",
-  "toolbar.unmute": "Unmute remote sound",
-  "toolbar.mouse": "Mouse",
-  "toolbar.mouseAria": "Toggle mouse buttons",
-  "toolbar.keys": "Keys",
-  "toolbar.fullscreen": "Full screen",
-  "toolbar.exitFullscreen": "Exit full screen",
-  "toolbar.fullscreenAria": "Toggle full screen",
-  "toolbar.showControls": "Show controls",
-  "toolbar.remoteInput": "Remote text input",
-  "panel.displays": "Displays",
-  "panel.scale": "Scale",
-  "panel.fit": "Fit",
+const BASE_DICT = {
+  "stage.aria": "Удалённый рабочий стол",
+  "hud.connecting": "Подключение…",
+  "hud.waiting": "Ожидание…",
+  "hud.loss": "потери {pct}%",
+  "net.slowHint": "Медленное соединение",
+  "net.slowHintCheckRelay": "Медленное соединение · проверьте ретранслятор в «Поток»",
+  "net.switchedH264": "Переключено на H.264 для плавности.",
+  "toast.dismiss": "Закрыть",
+  "drop.downloads.title": "Загрузки",
+  "drop.desktop.title": "Рабочий стол",
+  "drop.clipboard.title": "Буфер обмена",
+  "drop.default": "По умолчанию",
+  "drop.copyToDesktop": "Копировать на рабочий стол",
+  "drop.copyToFolder": "Копировать в {name}",
+  "drop.copyToDownloads": "Копировать в «Загрузки»",
+  "drop.pasteInto": "Отпустите, чтобы вставить в {name}",
+  "mouse.controls": "Кнопки мыши",
+  "mouse.left.aria": "Левый клик или удерживайте для перетаскивания",
+  "mouse.mid.aria": "Средний клик или удерживайте для перетаскивания",
+  "mouse.right.aria": "Правый клик или удерживайте для перетаскивания",
+  "keys.special": "Спецклавиши",
+  "keys.hide": "Скрыть клавиатуру",
+  "conn.connecting": "Подключение к рабочему столу…",
+  "conn.connectingTo": "Подключение к {name}…",
+  "conn.authPrompt": "Введите код доступа для подключения",
+  "conn.authPlaceholder": "Код доступа",
+  "conn.connect": "Подключиться",
+  "conn.badToken": "Неверный код доступа.",
+  "conn.switchDirection": "Отключить и переключить",
+  "conn.cancel": "Отмена",
+  "conn.reconnect": "Переподключиться",
+  "conn.failed": "Не удалось подключиться к удалённому рабочему столу.",
+  "ai.copy": "Копировать для ИИ",
+  "ai.copied": "Скопировано · вставьте в ИИ",
+  "conn.enableDataSaver": "Включить экономию трафика",
+  "conn.tryH264": "Переключить на H.264",
+  "conn.diagIce": "Подключение к компьютеру…",
+  "conn.diagNoVideo": "Подключено · ожидание видео…",
+  "conn.diagDecode": "Подключено · запуск видео…",
+  "conn.addVirtual": "Добавить виртуальный дисплей",
+  "conn.sameDevice": "Это ваш собственный рабочий стол. Выберите другой компьютер в меню Доступа.",
+  "conn.displayGone": "Этот дисплей больше не подключён.",
+  "conn.needScreenPerm": "Разрешите запись экрана на компьютере, чтобы видеть его рабочий стол.",
+  "conn.noDisplay": "К этому устройству не подключён дисплей.",
+  "conn.activeOtherTab": "Этот дисплей открыт в другой вкладке.",
+  "conn.noWebRTC": "Этот браузер не поддерживает WebRTC.",
+  "conn.directionSwitched": "Управление переключено на другой рабочий стол.",
+  "conn.lost": "Соединение потеряно.",
+  "conn.sessionLocked": "Windows заблокирована. Разблокируйте её на компьютере или включите «Разблокировку».",
+  "conn.reverseControl": "{name} сейчас управляет этим устройством. Переключение отключит его сеансы с этим устройством.",
+  "conn.kept": "Текущее подключение сохранено.",
+  "toolbar.aria": "Управление рабочим столом",
+  "toolbar.pin": "Закрепить панель",
+  "toolbar.pinTitle": "Закрепить панель (всегда видна)",
+  "toolbar.unpinTitle": "Открепить панель (автоскрытие)",
+  "toolbar.display": "Дисплей",
+  "toolbar.displayTitle": "Дисплей и разрешение",
+  "toolbar.stream": "Поток",
+  "toolbar.streamTitle": "Поток и соединение",
+  "toolbar.sound": "Звук",
+  "toolbar.mute": "Выключить звук компьютера",
+  "toolbar.unmute": "Включить звук компьютера",
+  "toolbar.mouse": "Мышь",
+  "toolbar.mouseAria": "Показать кнопки мыши",
+  "toolbar.keys": "Клавиши",
+  "toolbar.fullscreen": "Во весь экран",
+  "toolbar.exitFullscreen": "Выйти из полноэкранного режима",
+  "toolbar.fullscreenAria": "Полноэкранный режим",
+  "toolbar.showControls": "Показать панель",
+  "toolbar.remoteInput": "Ввод текста",
+  "panel.displays": "Дисплеи",
+  "panel.scale": "Масштаб",
+  "panel.fit": "Вписать",
   "panel.actual": "1:1",
-  "panel.openNewTab": "Open in new tab",
-  "panel.openNamedNewTab": "Open {name} in new tab",
-  "panel.removeVirtual": "Remove virtual display",
-  "panel.addVirtualRow": "+ Add virtual display",
-  "panel.addingVirtualDriver": "Setting up virtual display… approve any Windows driver prompt if shown",
-  "panel.addVirtualTitle": "Create a virtual display matched 1:1 to this screen",
-  "panel.streamMode": "Mode",
-  "panel.auto": "Maxxing",
-  "panel.dataSaver": "Data Saver",
-  "panel.streamModeDesc": "Sharp image with best smoothness when possible. Data Saver uses less bandwidth.",
-  "panel.statsHud": "Stats HUD",
-  "panel.off": "Off",
-  "panel.on": "On",
-  "panel.sendCad": "Send Ctrl+Alt+Del",
-  "sas.requiresUnlock": "Enable Remote Unlock in the Windows TailRemote app to send Ctrl+Alt+Del.",
-  "panel.advanced": "Advanced & diagnostics",
-  "panel.codec": "Codec",
+  "panel.openNewTab": "Открыть в новой вкладке",
+  "panel.openNamedNewTab": "Открыть {name} в новой вкладке",
+  "panel.removeVirtual": "Убрать виртуальный дисплей",
+  "panel.addVirtualRow": "+ Добавить виртуальный дисплей",
+  "panel.addingVirtualDriver": "Настройка виртуального дисплея… подтвердите запрос драйвера Windows, если он появится",
+  "panel.addVirtualTitle": "Создать виртуальный дисплей под размер этого экрана",
+  "panel.streamMode": "Режим",
+  "panel.auto": "Максимум",
+  "panel.dataSaver": "Экономия",
+  "panel.streamModeDesc": "Чёткая картинка и максимальная плавность. «Экономия» расходует меньше трафика.",
+  "panel.statsHud": "Статистика",
+  "panel.off": "Выкл",
+  "panel.on": "Вкл",
+  "panel.sendCad": "Отправить Ctrl+Alt+Del",
+  "sas.requiresUnlock": "Включите «Разблокировку» в программе Доступ на Windows, чтобы отправлять Ctrl+Alt+Del.",
+  "panel.advanced": "Дополнительно и диагностика",
+  "panel.codec": "Кодек",
   "panel.hdr": "HDR",
-  "panel.swapCtrlCmd": "Swap Ctrl / Cmd",
-  "panel.automatic": "Automatic",
-  "panel.automaticCodec": "Automatic ({codec})",
-  "panel.relayFixAction": "Copy AI fix prompt",
-  "panel.relayFixCopied": "Copied",
-  "wol.section": "Offline devices on this LAN",
-  "wol.offline": "Offline",
-  "wol.wake": "Wake",
-  "time.justNow": "just now",
-  "time.minAgo": "{n}m ago",
-  "time.hourAgo": "{n}h ago",
-  "time.dayAgo": "{n}d ago",
-  "wol.sentVia": "Wake packet sent via {host}",
-  "wol.failed": "Could not wake device",
-  "panel.relayFixPrompt": "Read https://tailremote.com/SKILL.md and diagnose why TailRemote on {host} is relayed via {path}{detail}, then help me switch to a direct P2P connection.",
+  "panel.swapCtrlCmd": "Поменять Ctrl / Cmd",
+  "panel.automatic": "Автоматически",
+  "panel.automaticCodec": "Автоматически ({codec})",
+  "panel.relayFixAction": "Копировать запрос для ИИ",
+  "panel.relayFixCopied": "Скопировано",
+  "wol.section": "Выключенные устройства в этой сети",
+  "wol.offline": "Не в сети",
+  "wol.wake": "Разбудить",
+  "time.justNow": "только что",
+  "time.minAgo": "{n} мин назад",
+  "time.hourAgo": "{n} ч назад",
+  "time.dayAgo": "{n} дн назад",
+  "wol.sentVia": "Сигнал пробуждения отправлен через {host}",
+  "wol.failed": "Не удалось разбудить устройство",
+  "panel.relayFixPrompt": "Объясни, почему программа удалённого рабочего стола «Доступ» на {host} подключается через ретранслятор Tailscale ({path}{detail}), и помоги перейти на прямое P2P-соединение.",
   "mode.retina": "Retina",
-  "mode.retinaAria": "Retina scaling",
-  "mode.retinaNote": "macOS uses 1× or 2× scaling.",
-  "mode.match": "Match my screen",
-  "mode.matchSize": "Match my screen ({size})",
-  "mode.matchedSize": "Matched ({size})",
-  "mode.matchVirtualTitle": "Apply this resolution to the virtual display",
-  "mode.matchPhysicalTitle": "Change the resolution on the host Mac’s monitor",
-  "mode.restore": "Restore",
-  "mode.useVirtual": "Use a virtual display",
-  "mode.hostResolution": "Host resolution",
-  "transfer.uploadFailed": "Upload failed.",
-  "transfer.networkError": "Network error during upload.",
-  "transfer.copiedOn": "Copied on {name}",
-  "transfer.copy": "Copy",
-  "transfer.pasteTo": "Paste to {name}",
-  "transfer.paste": "Paste",
-  "transfer.downloadLabel": "Download \"{name}\" ({size})",
-  "transfer.download": "Download",
-  "transfer.fileCount": "{count} files",
-  "transfer.queueAria": "File transfers",
-  "transfer.queueTitle": "Transfers ({active} active)",
-  "transfer.queueDone": "Transfers",
-  "transfer.collapse": "Collapse",
-  "transfer.expand": "Expand",
-  "transfer.cancel": "Cancel",
-  "transfer.cancelled": "Cancelled",
-  "transfer.emptyFolder": "No files found in dropped folder.",
-  "transfer.savedToDownloads": "Saved to Downloads",
-  "transfer.savedToDesktop": "Saved to Desktop",
-  "transfer.copiedToClipboard": "Copied to remote clipboard",
-  "transfer.toastSavedDownloads": "Saved to Downloads · {summary}",
-  "transfer.toastSavedDesktop": "Saved to Desktop · {summary}",
-  "transfer.toastCopiedClipboard": "Copied to remote clipboard · {summary}",
-  "transfer.savedToFolder": "Saved to {name}",
-  "transfer.toastSavedFolder": "Saved to {name} · {summary}",
-  "transfer.toastPastedInto": "Pasted into {name} · {summary}",
-  "transfer.toastPasteManual": "Copied to remote clipboard — press {shortcut}",
-  "transfer.etaSeconds": "{s}s left",
-  "transfer.etaMinutes": "{m}m {s}s left",
-  "transfer.folderProgress": "{name}/ ({done}/{total} files)",
-  "transfer.multiProgress": "{count} items ({done}/{total} files)",
-  "update.buttonAria": "Update host",
-  "update.buttonTitle": "Update host to v{version}",
-  "update.panelTitle": "New Version",
-  "update.action": "Update Host",
-  "update.downloading": "Downloading v{version}… {pct}%",
-  "update.verifying": "Verifying update…",
-  "update.installing": "Installing & restarting…",
-  "update.reconnectingTitle": "Updating host to v{version}…",
-  "update.reconnectingSub": "Reconnecting automatically once the host restarts.",
-  "update.completedToast": "Host updated to v{version}",
-  "update.failed": "Host update failed.",
+  "mode.retinaAria": "Масштаб Retina",
+  "mode.retinaNote": "macOS использует масштаб 1× или 2×.",
+  "mode.match": "Под мой экран",
+  "mode.matchSize": "Под мой экран ({size})",
+  "mode.matchedSize": "Подогнано ({size})",
+  "mode.matchVirtualTitle": "Применить это разрешение к виртуальному дисплею",
+  "mode.matchPhysicalTitle": "Изменить разрешение монитора на компьютере",
+  "mode.restore": "Вернуть",
+  "mode.useVirtual": "Использовать виртуальный дисплей",
+  "mode.hostResolution": "Разрешение компьютера",
+  "transfer.uploadFailed": "Не удалось отправить файл.",
+  "transfer.networkError": "Сетевая ошибка при отправке.",
+  "transfer.copiedOn": "Скопировано на {name}",
+  "transfer.copy": "Копировать",
+  "transfer.pasteTo": "Вставить на {name}",
+  "transfer.paste": "Вставить",
+  "transfer.downloadLabel": "Скачать «{name}» ({size})",
+  "transfer.download": "Скачать",
+  "transfer.fileCount": "Файлов: {count}",
+  "transfer.queueAria": "Передача файлов",
+  "transfer.queueTitle": "Передача (активно: {active})",
+  "transfer.queueDone": "Передача",
+  "transfer.collapse": "Свернуть",
+  "transfer.expand": "Развернуть",
+  "transfer.cancel": "Отмена",
+  "transfer.cancelled": "Отменено",
+  "transfer.emptyFolder": "В перетащенной папке нет файлов.",
+  "transfer.savedToDownloads": "Сохранено в «Загрузки»",
+  "transfer.savedToDesktop": "Сохранено на рабочий стол",
+  "transfer.copiedToClipboard": "Скопировано в буфер обмена компьютера",
+  "transfer.toastSavedDownloads": "Сохранено в «Загрузки» · {summary}",
+  "transfer.toastSavedDesktop": "Сохранено на рабочий стол · {summary}",
+  "transfer.toastCopiedClipboard": "Скопировано в буфер компьютера · {summary}",
+  "transfer.savedToFolder": "Сохранено в {name}",
+  "transfer.toastSavedFolder": "Сохранено в {name} · {summary}",
+  "transfer.toastPastedInto": "Вставлено в {name} · {summary}",
+  "transfer.toastPasteManual": "Скопировано в буфер компьютера — нажмите {shortcut}",
+  "transfer.etaSeconds": "осталось {s} с",
+  "transfer.etaMinutes": "осталось {m} мин {s} с",
+  "transfer.folderProgress": "{name}/ ({done}/{total} файлов)",
+  "transfer.multiProgress": "Объектов: {count} ({done}/{total} файлов)",
+  "update.buttonAria": "Обновить компьютер",
+  "update.buttonTitle": "Обновить программу на компьютере до v{version}",
+  "update.panelTitle": "Новая версия",
+  "update.action": "Обновить",
+  "update.downloading": "Загрузка v{version}… {pct}%",
+  "update.verifying": "Проверка обновления…",
+  "update.installing": "Установка и перезапуск…",
+  "update.reconnectingTitle": "Обновление до v{version}…",
+  "update.reconnectingSub": "Переподключимся автоматически после перезапуска.",
+  "update.completedToast": "Программа обновлена до v{version}",
+  "update.failed": "Не удалось обновить программу.",
 };
 
-const packs = Object.create(null);
-const inFlight = new Map();
 const listeners = new Set();
-let localeOverride = null;
-let currentLang = 'en';
-let languageListenerBound = false;
+const currentLang = 'ru';
 
-function storageKey(lang) {
-  return STORAGE_PREFIX + lang + '.' + I18N_VERSION;
-}
-
-function validatePack(obj) {
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
-  const proto = Object.getPrototypeOf(obj);
-  if (proto !== Object.prototype && proto !== null) return null;
-  const out = Object.create(null);
-  let count = 0;
-  for (const [k, v] of Object.entries(obj)) {
-    if (typeof v !== 'string') return null;
-    if (!Object.prototype.hasOwnProperty.call(EN_DICT, k)) continue;
-    out[k] = v;
-    count++;
-  }
-  return count > 0 ? out : null;
-}
-
-function readCachedPack(lang) {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    const key = storageKey(lang);
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const valid = validatePack(JSON.parse(raw));
-    if (!valid) {
-      localStorage.removeItem(key);
-      return null;
-    }
-    return valid;
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedPack(lang, pack) {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    const prefix = STORAGE_PREFIX + lang + '.';
-    const key = storageKey(lang);
-    const stale = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(prefix) && k !== key) stale.push(k);
-    }
-    for (const k of stale) localStorage.removeItem(k);
-    localStorage.setItem(key, JSON.stringify(pack));
-  } catch {}
-}
-
-function resolveBaseUrl() {
-  const custom = typeof globalThis !== 'undefined' ? globalThis.__TAILREMOTE_I18N_BASE__ : null;
-  if (typeof custom === 'string' && custom.trim()) {
-    return custom.trim().replace(/\/+$/, '');
-  }
-  return DEFAULT_CDN_BASE;
-}
-
-function resolveTimeoutMs() {
-  const custom = typeof globalThis !== 'undefined' ? globalThis.__TAILREMOTE_I18N_TIMEOUT_MS__ : null;
-  return Number.isFinite(custom) && custom > 0 ? custom : DEFAULT_FETCH_TIMEOUT_MS;
-}
-
-function fetchPack(lang) {
-  if (typeof fetch !== 'function') return Promise.resolve(null);
-  const existing = inFlight.get(lang);
-  if (existing) return existing;
-  const url = resolveBaseUrl() + '/' + encodeURIComponent(lang) + '.json?v=' + encodeURIComponent(I18N_VERSION);
-  const controller = typeof AbortController === 'function' ? new AbortController() : null;
-  let timer = null;
-  const promise = (async () => {
-    try {
-      if (controller) {
-        timer = setTimeout(() => controller.abort(), resolveTimeoutMs());
-      }
-      const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
-      if (!res || !res.ok) return null;
-      return validatePack(await res.json());
-    } catch {
-      return null;
-    } finally {
-      if (timer !== null) clearTimeout(timer);
-      inFlight.delete(lang);
-    }
-  })();
-  inFlight.set(lang, promise);
-  return promise;
-}
-
-function matchSupportedLanguage(raw) {
-  if (!raw || typeof raw !== 'string') return null;
-  const s = raw.trim();
-  if (!s) return null;
-  if (SUPPORTED_SET.has(s)) return s;
-  const lower = s.toLowerCase();
-  if (lower.startsWith('zh')) {
-    if (lower.includes('hant') || lower.includes('tw') || lower.includes('hk') || lower.includes('mo')) {
-      return 'zh-Hant';
-    }
-    return 'zh-Hans';
-  }
-  const base = lower.split(/[-_]/)[0];
-  return SUPPORTED_SET.has(base) ? base : null;
-}
-
-export function normalizeLanguage(raw) {
-  return matchSupportedLanguage(raw) ?? 'en';
+export function normalizeLanguage() {
+  return currentLang;
 }
 
 export function detectBrowserLanguage() {
-  if (typeof navigator === 'undefined') return 'en';
-  const list = Array.isArray(navigator.languages) && navigator.languages.length
-    ? navigator.languages
-    : (navigator.language ? [navigator.language] : []);
-  for (const raw of list) {
-    const matched = matchSupportedLanguage(raw);
-    if (matched) return matched;
-  }
-  return 'en';
-}
-
-currentLang = detectBrowserLanguage();
-if (currentLang !== 'en') {
-  const cached = readCachedPack(currentLang);
-  if (cached) packs[currentLang] = cached;
+  return currentLang;
 }
 
 export function t(key, vars) {
-  const table = packs[currentLang];
-  let text = (table && table[key]) ?? (Object.prototype.hasOwnProperty.call(EN_DICT, key) ? EN_DICT[key] : key);
+  let text = Object.prototype.hasOwnProperty.call(BASE_DICT, key) ? BASE_DICT[key] : key;
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       text = text.replaceAll('{' + k + '}', String(v));
@@ -368,82 +227,30 @@ export function onLanguageChange(fn) {
   return () => listeners.delete(fn);
 }
 
-function notifyListeners(lang) {
-  for (const fn of listeners) {
-    try { fn(lang); } catch {}
-  }
-}
-
-function applyDom(lang) {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = lang;
-    applyDomI18n(document);
-  }
-}
-
-function applyTargetLanguage(next) {
-  const prev = currentLang;
-  currentLang = next;
-  if (next === 'en') {
-    applyDom('en');
-    if (prev !== 'en') notifyListeners('en');
-    return Promise.resolve(true);
-  }
-  if (!packs[next]) {
-    const cached = readCachedPack(next);
-    if (cached) packs[next] = cached;
-  }
-  if (packs[next]) {
-    applyDom(next);
-    if (prev !== next) notifyListeners(next);
-    return Promise.resolve(true);
-  }
-  applyDom('en');
-  if (prev !== next) notifyListeners(next);
-  return fetchPack(next).then((pack) => {
-    if (!pack) return false;
-    packs[next] = pack;
-    writeCachedPack(next, pack);
-    if (currentLang !== next) return false;
-    applyDom(next);
-    notifyListeners(next);
-    return true;
-  });
-}
-
-export function setLocale(lang) {
-  if (lang === null || lang === undefined || lang === '') {
-    localeOverride = null;
-    return applyTargetLanguage(detectBrowserLanguage());
-  }
-  localeOverride = normalizeLanguage(lang);
-  return applyTargetLanguage(localeOverride);
+export function setLocale() {
+  return initLanguage();
 }
 
 export function initLanguage() {
-  const apply = () => applyTargetLanguage(localeOverride || detectBrowserLanguage());
-  const pending = apply();
-  if (!languageListenerBound && typeof window !== 'undefined') {
-    languageListenerBound = true;
-    window.addEventListener('languagechange', () => {
-      if (!localeOverride) apply();
-    });
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = currentLang;
+    applyDomI18n(document);
   }
-  return pending;
+  return Promise.resolve(true);
 }
 
 export function localizeError(raw, code, status) {
   if (code === 'vdd-not-installed') {
-    return "Virtual display isn't installed yet. Add it in TailRemote on Windows.";
+    return 'Виртуальный дисплей ещё не установлен. Добавьте его в программе Доступ на Windows.';
   }
   if (code === 'reverse-control') {
-    return 'Another device is already controlling this host.';
+    return 'Этим компьютером уже управляет другое устройство.';
   }
   const msg = typeof raw === 'string' ? raw.trim() : '';
-  if (!msg) return status ? `Request failed (${status}).` : 'File upload failed.';
+  if (!msg) return status ? `Ошибка запроса (${status}).` : 'Не удалось отправить файл.';
   return msg;
 }
 
 export function localizeUnexpectedResponse(status) {
-  return `Host returned an unexpected response (${status}).`;
+  return `Компьютер вернул неожиданный ответ (${status}).`;
 }

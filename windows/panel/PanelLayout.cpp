@@ -64,7 +64,7 @@ ShareTab loadShareTab() {
         return ShareTab::Tailscale;
     wchar_t buf[32]{};
     DWORD sz = sizeof buf;
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\TailRemote", L"ShareTab", RRF_RT_REG_SZ, nullptr, buf, &sz) ==
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Dostup", L"ShareTab", RRF_RT_REG_SZ, nullptr, buf, &sz) ==
             ERROR_SUCCESS &&
         _wcsicmp(buf, L"direct") == 0)
         return ShareTab::Direct;
@@ -75,7 +75,7 @@ void saveShareTab(ShareTab tab) {
     if (panel::isIsolated())
         return;
     const wchar_t *val = tab == ShareTab::Direct ? L"direct" : L"tailscale";
-    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\TailRemote", L"ShareTab", REG_SZ, val,
+    RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\Dostup", L"ShareTab", REG_SZ, val,
                     DWORD((wcslen(val) + 1) * sizeof(wchar_t)));
 }
 
@@ -256,11 +256,13 @@ void layout() {
     int loginX = width - 20 - loginW;
     int unlockX = loginX - gap - unlockW;
     const bool footerIconMode = dialogs.updateApplyBusy || model.updateState != "idle";
+    int aboutW = std::clamp(int(std::ceil(measureTextWidth(controls[AboutBtn].text, fmtSmall.Get()) / scaleF)) + 16, 40, 140);
     int verW = footerIconMode
         ? 26
         : std::clamp(int(std::ceil(measureTextWidth(controls[FooterVersion].text, fmtMono ? fmtMono.Get() : fmtSmall.Get()) / scaleF)) + 16,
-                     48, std::max(48, unlockX - 32));
+                     48, std::max(48, unlockX - 38 - aboutW));
     put(FooterVersion, 20, height - 35, verW, 24);
+    put(AboutBtn, 20 + verW + 4, height - 35, aboutW, 24);
     put(RemoteUnlock, unlockX, height - 35, unlockW, 24);
     put(Login, loginX, height - 35, loginW, 24);
 
@@ -343,6 +345,7 @@ void render(bool forceLayout) {
         set(PeersTitle, T(tv::i18n::Key::SectionMyDevices));
         set(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockLabel));
         set(Login, T(tv::i18n::Key::LaunchAtLoginLabel));
+        set(AboutBtn, L"О программе");
         set(NoInterface, T(tv::i18n::Key::DirectStatusNoInterface));
         updateTooltipText(RemoteUnlock, T(tv::i18n::Key::RemoteUnlockTooltip));
         updateTooltipText(DirPortPill, T(tv::i18n::Key::DirectPortTooltip));

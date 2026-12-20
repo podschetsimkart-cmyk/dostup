@@ -1,4 +1,4 @@
-name: Build Windows (Unsigned)
+name: Сборка Windows
 
 on:
   push:
@@ -22,6 +22,8 @@ jobs:
   build-windows:
     name: Build Windows x64
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -63,19 +65,19 @@ jobs:
             if ($cmake -match 'set\(TAILREMOTE_VERSION\s+"([^"]+)"') {
               $version = $Matches[1] -replace '^[vV]', ''
             } else {
-              $version = '1.1.0'
+              $version = '1.0.0'
             }
           }
           "version=$version" >> $env:GITHUB_OUTPUT
-          "cache=$env:RUNNER_TEMP\TailRemoteBuild" >> $env:GITHUB_OUTPUT
+          "cache=$env:RUNNER_TEMP\DostupBuild" >> $env:GITHUB_OUTPUT
 
       - name: Build unsigned Windows x64 binaries and tests
         id: build
         shell: pwsh
         run: |
           $out = (& ./windows/build.ps1 -Architecture x64 -Version "${{ steps.meta.outputs.version }}" -Cache "${{ steps.meta.outputs.cache }}" -UnitTests -HttpTests | Select-Object -Last 1)
-          if (-not (Test-Path -LiteralPath (Join-Path $out 'TailRemote.exe'))) {
-            throw "TailRemote.exe not found in $out"
+          if (-not (Test-Path -LiteralPath (Join-Path $out 'Dostup.exe'))) {
+            throw "Dostup.exe not found in $out"
           }
           "out_dir=$out" >> $env:GITHUB_OUTPUT
           "build_dir=$(Split-Path -Parent $out)" >> $env:GITHUB_OUTPUT
@@ -102,9 +104,9 @@ jobs:
         with:
           name: windows-x64-unsigned-binaries
           path: |
-            ${{ steps.build.outputs.out_dir }}/TailRemote.exe
-            ${{ steps.build.outputs.out_dir }}/tailremote.com
-            ${{ steps.build.outputs.out_dir }}/TailRemote.Setup.exe
+            ${{ steps.build.outputs.out_dir }}/Dostup.exe
+            ${{ steps.build.outputs.out_dir }}/dostup.com
+            ${{ steps.build.outputs.out_dir }}/Dostup.Setup.exe
             ${{ steps.build.outputs.out_dir }}/LICENSE
             ${{ steps.build.outputs.out_dir }}/THIRD_PARTY_LICENSES.md
           if-no-files-found: error
@@ -114,6 +116,52 @@ jobs:
         with:
           name: windows-x64-unsigned-packages
           path: |
-            dist/TailRemote-${{ steps.meta.outputs.version }}-windows-x64.zip
-            dist/TailRemote-${{ steps.meta.outputs.version }}-windows-x64-setup.exe
+            dist/Dostup-${{ steps.meta.outputs.version }}-windows-x64.zip
+            dist/Dostup-${{ steps.meta.outputs.version }}-windows-x64-setup.exe
           if-no-files-found: error
+
+      - name: Generate latest.json for the built-in updater
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = "${{ steps.meta.outputs.version }}"
+          $base = "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}"
+          $setup = "dist/Dostup-$v-windows-x64-setup.exe"
+          $zip = "dist/Dostup-$v-windows-x64.zip"
+          $manifest = [ordered]@{
+            version = $v
+            notes = "Доступ $v"
+            platforms = [ordered]@{
+              'windows-x64-setup' = [ordered]@{
+                version = $v
+                urls = @("$base/Dostup-$v-windows-x64-setup.exe")
+                sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLowerInvariant()
+              }
+              'windows-x64' = [ordered]@{
+                version = $v
+                urls = @("$base/Dostup-$v-windows-x64.zip")
+                sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+              }
+            }
+          }
+          $json = $manifest | ConvertTo-Json -Depth 6
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'dist/latest.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
+          Get-Content dist/latest.json
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.meta.outputs.version }}"
+          $tag = "${{ github.ref_name }}"
+          $files = @("dist/Dostup-$v-windows-x64-setup.exe", "dist/Dostup-$v-windows-x64.zip", "dist/latest.json")
+          $notes = "Доступ $v — удалённый рабочий стол Windows через Tailscale.`n`nУстановщик: Dostup-$v-windows-x64-setup.exe (без цифровой подписи — Windows SmartScreen может предупредить, нажмите «Подробнее» → «Выполнить в любом случае»).`n`nОсновано на TailRemote (AGPL-3.0). Telegram-канал: https://t.me/stich_lab"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --title "Доступ $v" --notes $notes --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub release failed' }

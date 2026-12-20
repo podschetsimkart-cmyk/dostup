@@ -1,6 +1,7 @@
 #include "I18n.h"
 #include "InstallerInternal.h"
 #include "SetupError.h"
+#include "StichLab.h"
 #include "updater/Updater.h"
 #include "WinFs.h"
 #include <windows.h>
@@ -26,12 +27,12 @@ using Microsoft::WRL::ComPtr;
 namespace i18n = tv::i18n;
 using namespace installer;
 
-constexpr wchar_t kClassName[] = L"TailRemote.SetupWindow";
+constexpr wchar_t kClassName[] = L"Dostup.SetupWindow";
 constexpr UINT kInstallDoneMsg = WM_APP + 1;
 
 enum ControlId {
     IdClose = 10, IdRemoteUnlock = 11, IdDesktopShortcut = 12, IdChangeDir = 13,
-    IdPrivacy = 14, IdAction = 15
+    IdChannel = 14, IdAction = 15
 };
 
 enum class Mode { Install, Uninstall };
@@ -41,6 +42,7 @@ Mode gMode = Mode::Install;
 State gState = State::Ready;
 bool gOptRemoteUnlock = true;
 bool gOptDesktopShortcut = false;
+bool gOptOpenChannel = true; // «Открыть канал @stich_lab» on the finish screen
 bool gWasUserHostRunning = false;
 bool gAutoRelaunched = false;
 std::wstring gInstallDir;
@@ -48,7 +50,7 @@ std::wstring gErrorMsg;
 std::string gLang;
 HWND gWnd = nullptr, gHot = nullptr;
 HWND gCloseBtn = nullptr, gRemoteBtn = nullptr, gDesktopBtn = nullptr, gChangeBtn = nullptr,
-     gPrivacyBtn = nullptr, gActionBtn = nullptr;
+     gChannelBtn = nullptr, gActionBtn = nullptr;
 int gDpi = 96, gTextScale = 100;
 bool gDark = false, gHighContrast = false;
 COLORREF cBg, cCard, cLine, cInk, cMuted, cAccent, cAccentText, cGood, cWarn;
@@ -339,10 +341,11 @@ void layoutControls() {
         MoveWindow(gDesktopBtn, px(48), px(154), cw - px(96), px(28), TRUE);
         MoveWindow(gChangeBtn, cw - px(48) - px(68), px(206), px(68), px(22), TRUE);
     }
-    ShowWindow(gPrivacyBtn, gMode == Mode::Install ? SW_SHOWNA : SW_HIDE);
-    MoveWindow(gPrivacyBtn, px(28), ch - px(58), px(128), px(28), TRUE);
-
     int actW = px(144), actH = px(38);
+    const bool showChannel = gMode == Mode::Install && gState == State::Done;
+    ShowWindow(gChannelBtn, showChannel ? SW_SHOWNA : SW_HIDE);
+    MoveWindow(gChannelBtn, px(28), ch - px(60), std::max(px(40), cw - px(28) * 2 - actW - px(12)), px(34), TRUE);
+
     MoveWindow(gActionBtn, cw - px(28) - actW, ch - px(64), actW, actH, TRUE);
     std::wstring actTxt =
         gState == State::Done    ? (gMode == Mode::Install ? T(i18n::Key::InstOpenBtn) : T(i18n::Key::InstCloseBtn))
@@ -367,11 +370,11 @@ void pickInstallFolder() {
             if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
                 std::wstring chosen(path);
                 CoTaskMemFree(path);
-                if (_wcsicmp(tv::fs::filename(chosen).c_str(), L"TailRemote") != 0)
-                    chosen = tv::fs::join(chosen, L"TailRemote");
+                if (_wcsicmp(tv::fs::filename(chosen).c_str(), L"Dostup") != 0)
+                    chosen = tv::fs::join(chosen, L"Dostup");
                 std::wstring err;
                 if (!isSafeInstallDir(chosen, err)) {
-                    MessageBoxW(gWnd, err.c_str(), L"TailRemote Setup", MB_OK | MB_ICONWARNING);
+                    MessageBoxW(gWnd, err.c_str(), L"Доступ", MB_OK | MB_ICONWARNING);
                     return;
                 }
                 gInstallDir = chosen;
@@ -390,9 +393,9 @@ bool isUserHostRunning() {
         }
         return GetLastError() == ERROR_ACCESS_DENIED;
     };
-    if (checkMutex(L"Local\\TailRemote.Host") || checkMutex(L"Local\\TailRemote.Tray"))
+    if (checkMutex(L"Local\\Dostup.Host") || checkMutex(L"Local\\Dostup.Tray"))
         return true;
-    return FindWindowW(L"TailRemoteHost", nullptr) != nullptr;
+    return FindWindowW(L"DostupHost", nullptr) != nullptr;
 }
 
 void startWork() {
@@ -448,7 +451,7 @@ void paintWindow() {
 
         // Header: 44x44 brand icon + Title + version + subtitle
         drawBrandIcon(pxf(28.0f), pxf(28.0f), pxf(44.0f), pxf(44.0f));
-        std::wstring heading = gMode == Mode::Install ? L"TailRemote" : T(i18n::Key::InstUninstallTitle);
+        std::wstring heading = gMode == Mode::Install ? L"Доступ" : T(i18n::Key::InstUninstallTitle);
         drawText(heading, gFmtTitle.Get(), pxf(86.0f), pxf(27.0f), float(cw) - pxf(144.0f), pxf(24.0f), cInk);
         std::wstring sub = gMode == Mode::Install
             ? (T(i18n::Key::InstSubtitle) + L"  ·  v" + gVersion)
@@ -480,9 +483,21 @@ void paintWindow() {
             fillRoundRect(pxf(72.0f), pxf(184.0f), barW, barH, barH * 0.5f, cLine, cLine, 0.0f, 0.0f);
             fillRoundRect(pxf(72.0f), pxf(184.0f), barW * 0.65f, barH, barH * 0.5f, cAccent, cAccent, 0.0f, 0.0f);
         } else if (gState == State::Done) {
-            std::wstring msg = gMode == Mode::Install ? T(i18n::Key::InstDoneTitle) : T(i18n::Key::InstUninstallDone);
-            drawText(msg, gFmtSemi.Get(), pxf(48.0f), pxf(158.0f), float(cw) - pxf(96.0f), pxf(26.0f), cGood,
-                     DWRITE_TEXT_ALIGNMENT_CENTER);
+            if (gMode == Mode::Install) {
+                // Finish screen: invitation to the Telegram channel @stich_lab with a QR code.
+                const float qr = pxf(124.0f);
+                stichlab::drawQr(gRT.Get(), pxf(40.0f), cardY + (cardH - qr) * 0.5f, qr);
+                const float tx = pxf(40.0f) + qr + pxf(16.0f);
+                const float tw = float(cw) - tx - pxf(42.0f);
+                drawText(T(i18n::Key::InstDoneTitle), gFmtSemi.Get(), tx, cardY + pxf(12.0f), tw, pxf(24.0f), cGood);
+                drawText(L"Подпишитесь на Telegram-канал @stich_lab \u2014 новости, обновления и полезные программы.",
+                         gFmtRegular.Get(), tx, cardY + pxf(38.0f), tw, pxf(66.0f), cInk,
+                         DWRITE_TEXT_ALIGNMENT_LEADING, true);
+                drawText(L"t.me/stich_lab", gFmtSemi.Get(), tx, cardY + pxf(106.0f), tw, pxf(24.0f), cAccent);
+            } else {
+                drawText(T(i18n::Key::InstUninstallDone), gFmtSemi.Get(), pxf(48.0f), pxf(158.0f),
+                         float(cw) - pxf(96.0f), pxf(26.0f), cGood, DWRITE_TEXT_ALIGNMENT_CENTER);
+            }
         } else if (gState == State::Error) {
             drawText(gErrorMsg, gFmtRegular.Get(), pxf(48.0f), pxf(116.0f), float(cw) - pxf(96.0f), pxf(112.0f), cWarn,
                      DWRITE_TEXT_ALIGNMENT_CENTER, true);
@@ -541,9 +556,11 @@ void drawButtonItem(const DRAWITEMSTRUCT &d) {
         gRT->Clear(d2dColor(cCard));
         drawText(txt, gFmtSmall.Get(), 0.0f, 0.0f, float(bw), float(bh), hot ? cAccent : cMuted,
                  DWRITE_TEXT_ALIGNMENT_TRAILING);
-    } else if (d.CtlID == IdPrivacy) {
+    } else if (d.CtlID == IdChannel) {
         gRT->Clear(d2dColor(cBg));
-        drawText(txt, gFmtSmall.Get(), 0.0f, 0.0f, float(bw), float(bh), hot ? cInk : cMuted);
+        float cb = pxf(16.0f);
+        drawCheckbox(pxf(1.0f), (float(bh) - cb) * 0.5f, cb, gOptOpenChannel, hot);
+        drawText(txt, gFmtRegular.Get(), cb + pxf(10.0f), 0.0f, float(bw) - cb - pxf(12.0f), float(bh), cInk);
     } else if (d.CtlID == IdAction) {
         gRT->Clear(d2dColor(cBg));
         if (enabled) {
@@ -580,7 +597,7 @@ LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         gRemoteBtn = makeBtn(IdRemoteUnlock, T(i18n::Key::InstRemoteUnlockOpt));
         gDesktopBtn = makeBtn(IdDesktopShortcut, T(i18n::Key::InstDesktopShortcutOpt));
         gChangeBtn = makeBtn(IdChangeDir, T(i18n::Key::InstChangeFolder));
-        gPrivacyBtn = makeBtn(IdPrivacy, T(i18n::Key::InstPrivacyLink));
+        gChannelBtn = makeBtn(IdChannel, L"Открыть канал @stich_lab");
         gActionBtn = makeBtn(IdAction, T(i18n::Key::InstInstallBtn));
         layoutControls();
         return 0;
@@ -611,7 +628,7 @@ LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         if (ok) {
             gState = State::Done;
             if (gMode == Mode::Install && gWasUserHostRunning && !gAutoRelaunched) {
-                auto app = tv::fs::join(gInstallDir, L"TailRemote.exe");
+                auto app = tv::fs::join(gInstallDir, L"Dostup.exe");
                 if (tv::fs::exists(app)) {
                     gAutoRelaunched = true;
                     ShellExecuteW(nullptr, L"open", app.c_str(), L"--tray", gInstallDir.c_str(), SW_SHOWNORMAL);
@@ -621,7 +638,7 @@ LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
             gState = State::Ready;
         } else {
             gState = State::Error;
-            gErrorMsg = err ? *err : (gMode == Mode::Uninstall ? L"Uninstall could not be completed." : L"Installation could not be completed.");
+            gErrorMsg = err ? *err : (gMode == Mode::Uninstall ? L"Не удалось завершить удаление." : L"Не удалось завершить установку.");
         }
         layoutControls();
         return 0;
@@ -647,14 +664,15 @@ LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
             pickInstallFolder();
             return 0;
         }
-        if (id == IdPrivacy) {
-            ShellExecuteW(w, L"open", L"https://tailremote.com/privacy", nullptr, nullptr, SW_SHOWNORMAL);
+        if (id == IdChannel) {
+            gOptOpenChannel = !gOptOpenChannel;
+            InvalidateRect(gChannelBtn, nullptr, FALSE);
             return 0;
         }
         if (id == IdAction) {
             if (gState == State::Done) {
                 if (gMode == Mode::Install) {
-                    auto app = tv::fs::join(gInstallDir, L"TailRemote.exe");
+                    auto app = tv::fs::join(gInstallDir, L"Dostup.exe");
                     if (tv::fs::exists(app))
                         ShellExecuteW(nullptr, L"open", app.c_str(), nullptr, gInstallDir.c_str(), SW_SHOWNORMAL);
                 }
@@ -669,6 +687,8 @@ LRESULT CALLBACK wndProc(HWND w, UINT msg, WPARAM a, LPARAM b) {
         break;
     }
     case WM_DESTROY:
+        if (gMode == Mode::Install && gState == State::Done && gOptOpenChannel)
+            ShellExecuteW(nullptr, L"open", stichlab::kChannelUrl, nullptr, nullptr, SW_SHOWNORMAL);
         discardResources();
         PostQuitMessage(0);
         return 0;
@@ -711,7 +731,7 @@ int installer::runInstaller(HINSTANCE instance, int show) {
     int x = work.left + (work.right - work.left - w) / 2;
     int y = work.top + (work.bottom - work.top - h) / 2;
 
-    HWND hwnd = CreateWindowExW(0, kClassName, L"TailRemote Setup", WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN,
+    HWND hwnd = CreateWindowExW(0, kClassName, L"Установка Доступа", WS_POPUP | WS_VISIBLE | WS_CLIPCHILDREN,
                                 x, y, w, h, nullptr, nullptr, instance, nullptr);
     if (!hwnd) { CoUninitialize(); return 1; }
     ShowWindow(hwnd, show);

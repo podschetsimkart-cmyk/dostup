@@ -40,9 +40,9 @@ struct QrCode {
 using namespace panel;
 using Microsoft::WRL::ComPtr;
 
-constexpr wchar_t mainClass[] = L"TailRemote.NativePanel";
-constexpr wchar_t portClass[] = L"TailRemote.PortPopover";
-constexpr wchar_t vddClass[] = L"TailRemote.VddDialog";
+constexpr wchar_t mainClass[] = L"Dostup.NativePanel";
+constexpr wchar_t portClass[] = L"Dostup.PortPopover";
+constexpr wchar_t vddClass[] = L"Dostup.VddDialog";
 
 
 constexpr UINT fetched = WM_APP + 1, discovered = WM_APP + 2, serviceDone = WM_APP + 3, directDone = WM_APP + 4,
@@ -71,6 +71,7 @@ enum ID {
     TsOpenConsole = 31,
     TsCopyAiBtn = 32,
     DirCopyAiBtn = 33,
+    AboutBtn = 34,
     StatusLabel, SectionLabel, HostLabel, HintLabel, DirectTitle, DirectSubtitle, NoInterface,
     PeersTitle, EmptyLabel, FirstPeer
 };

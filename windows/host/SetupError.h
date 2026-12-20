@@ -46,33 +46,33 @@ constexpr bool isPackedSetupError(uint32_t code) noexcept {
 
 inline std::wstring formatSetupError(uint32_t code, bool uninstall = false) {
     if (!isPackedSetupError(code)) {
-        return uninstall ? L"Uninstall could not be completed." : L"Installation could not be completed.";
+        return uninstall ? L"Не удалось завершить удаление." : L"Не удалось завершить установку.";
     }
     switch (unpackSetupStage(code)) {
     case SetupStage::InvalidInstallDir:
-        return L"Choose a different install folder.";
+        return L"Выберите другую папку установки.";
     case SetupStage::ExtractPayload:
-        return L"Could not unpack the installer files.";
+        return L"Не удалось распаковать файлы установщика.";
     case SetupStage::PrepareInstallDir:
-        return L"Could not prepare the install folder.";
+        return L"Не удалось подготовить папку установки.";
     case SetupStage::HardenPermissions:
-        return L"Could not set up the install folder.";
+        return L"Не удалось настроить папку установки.";
     case SetupStage::CopyFiles:
-        return L"Could not copy all files. Close TailRemote and try again.";
+        return L"Не удалось скопировать все файлы. Закройте Доступ и повторите.";
     case SetupStage::ServiceOpenScm:
     case SetupStage::ServiceConfig:
     case SetupStage::ServiceLaunch:
-        return L"TailRemote was installed, but Remote Unlock could not be set up.";
+        return L"Доступ установлен, но удалённую разблокировку настроить не удалось.";
     case SetupStage::ServiceStart:
-        return L"TailRemote was installed, but Remote Unlock could not start.";
+        return L"Доступ установлен, но удалённая разблокировка не запустилась.";
     case SetupStage::ServiceRemove:
-        return L"Could not remove Remote Unlock.";
+        return L"Не удалось удалить удалённую разблокировку.";
     case SetupStage::Uninstall:
-        return L"Uninstall could not be completed.";
+        return L"Не удалось завершить удаление.";
     case SetupStage::None:
         break;
     }
-    return uninstall ? L"Uninstall could not be completed." : L"Installation could not be completed.";
+    return uninstall ? L"Не удалось завершить удаление." : L"Не удалось завершить установку.";
 }
 
 struct ServiceStatusInfo {
